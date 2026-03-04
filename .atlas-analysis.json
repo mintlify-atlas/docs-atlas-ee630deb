@@ -1,0 +1,105 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "agent-native",
+  "projectDescription": "macOS native app automation CLI for AI agents via Accessibility APIs",
+  "theme": "aspen",
+  "primaryColor": "#007AFF",
+  "lightColor": "#5AC8FA",
+  "darkColor": "#0A84FF",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get Started",
+        "pages": [
+          "introduction",
+          "installation",
+          "quickstart"
+        ]
+      },
+      {
+        "group": "Core Concepts",
+        "pages": [
+          "concepts/accessibility-tree",
+          "concepts/refs-and-snapshots",
+          "concepts/workflow"
+        ]
+      },
+      {
+        "group": "Commands",
+        "pages": [
+          "commands/overview",
+          "commands/discovery",
+          "commands/snapshot",
+          "commands/interaction",
+          "commands/state",
+          "commands/wait",
+          "commands/keyboard",
+          "commands/screenshot"
+        ]
+      },
+      {
+        "group": "AI Integration",
+        "pages": [
+          "ai/overview",
+          "ai/opencode-skill",
+          "ai/json-output",
+          "ai/best-practices"
+        ]
+      },
+      {
+        "group": "Guides",
+        "pages": [
+          "guides/electron-apps",
+          "guides/system-settings",
+          "guides/safari-automation",
+          "guides/troubleshooting"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "reference/command-list",
+          "reference/ax-roles",
+          "reference/examples"
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Control macOS apps via Accessibility tree",
+    "Snapshot interactive elements with refs",
+    "Click, fill, type, and check UI elements",
+    "JSON output for AI agent integration",
+    "Keyboard shortcut automation",
+    "Screenshot capture for visual context",
+    "Wait for elements to appear",
+    "Works with native, Safari, and Electron apps"
+  ],
+  "publicApiSurface": [
+    "agent-native apps",
+    "agent-native open <app>",
+    "agent-native snapshot <app> [-i] [-c] [-d N] [--json]",
+    "agent-native click @ref",
+    "agent-native fill @ref <text>",
+    "agent-native type @ref <text>",
+    "agent-native select @ref <option>",
+    "agent-native check @ref",
+    "agent-native uncheck @ref",
+    "agent-native focus @ref",
+    "agent-native hover @ref",
+    "agent-native get text @ref",
+    "agent-native get value @ref",
+    "agent-native get attr @ref <attribute>",
+    "agent-native get title <app>",
+    "agent-native is enabled @ref",
+    "agent-native is focused @ref",
+    "agent-native find <app> [--role] [--title]",
+    "agent-native inspect @ref",
+    "agent-native wait <app> [--title] [--role] [--timeout]",
+    "agent-native key <app> <keys...>",
+    "agent-native paste <app> <path>",
+    "agent-native screenshot <app> [path] [--json]",
+    "agent-native tree <app> [--depth]",
+    "agent-native action @ref <action>"
+  ]
+}
