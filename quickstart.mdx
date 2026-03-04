@@ -1,80 +1,343 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick start
+description: Complete tutorial from installation to your first macOS app automation
 ---
 
-## Get started in three steps
+This guide walks you through the complete agent-native workflow using System Settings as a practical example.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+Before starting, ensure you've:
+
+1. Installed agent-native ([installation guide](/installation))
+2. Granted Accessibility permissions to your terminal
+3. Verified installation with `agent-native --version`
+
+## Your first automation
+
+We'll automate a search in System Settings to demonstrate the core workflow.
+
+### Step 1: List running apps
+
+First, check what apps are currently running:
+
+```bash
+agent-native apps
+```
+
+<Accordion title="Expected output">
+  ```
+  Finder
+  Safari
+  Terminal
+  System Settings
+  Mail
+  ```
+  
+  This shows all running GUI applications in alphabetical order.
+</Accordion>
+
+For structured output (useful for agents):
+
+```bash
+agent-native apps --format json
+```
+
+### Step 2: Open System Settings
+
+Launch System Settings if it's not already running:
+
+```bash
+agent-native open "System Settings"
+```
+
+<Info>
+  The `open` command is idempotent - if the app is already running, it simply brings it to the front.
+</Info>
+
+### Step 3: Take a snapshot
+
+Capture the interactive elements with persistent references:
+
+```bash
+agent-native snapshot "System Settings" -i
+```
+
+The `-i` flag filters to **interactive elements only** (buttons, text fields, toggles, etc.).
+
+<Accordion title="Example snapshot output">
+  ```
+  Snapshot: System Settings (pid 1234) -- 47 elements
+  ---------------------------------------------
+  AXTextField (Search) = "" [AXFocus, AXCancel] [ref=n1]
+  AXButton "Apple Account" [AXPress] [ref=n2]
+  AXButton "Wi-Fi" [AXPress] [ref=n3]
+  AXButton "Bluetooth" [AXPress] [ref=n4]
+  AXButton "Network" [AXPress] [ref=n5]
+    AXButton "General" [AXPress] [ref=n6]
+    AXButton "Appearance" [AXPress] [ref=n7]
+  ...
+  ```
+  
+  Each element gets a reference like `@n1`, `@n2` that you can use to interact with it.
+</Accordion>
+
+<Tip>
+  Use `-c` (compact) to remove empty structural elements: `agent-native snapshot "System Settings" -i -c`
+</Tip>
+
+### Step 4: Interact with elements
+
+Now use the references from the snapshot to interact:
+
+<Tabs>
+  <Tab title="Fill the search field">
+    From the snapshot output above, we saw the search field is `@n1`. Fill it with text:
+    
+    ```bash
+    agent-native fill @n1 "Wi-Fi"
+    ```
+    
+    The `fill` command clears the field first, then types the new text.
+  </Tab>
+  
+  <Tab title="Click a button">
+    Click the Wi-Fi settings button (reference `@n3`):
+    
+    ```bash
+    agent-native click @n3
+    ```
+    
+    This performs the `AXPress` action on the element.
+  </Tab>
+  
+  <Tab title="Check element state">
+    Verify if an element is enabled:
+    
+    ```bash
+    agent-native is enabled @n3
+    ```
+    
+    Returns: `true` or `false`
+  </Tab>
+  
+  <Tab title="Get element text">
+    Read the text content of an element:
+    
+    ```bash
+    agent-native get text @n2
+    ```
+    
+    Returns: `Apple Account`
+  </Tab>
+</Tabs>
+
+### Step 5: Re-snapshot after UI changes
+
+When you click a button or navigate to a new pane, the UI changes and your old references may no longer be valid. **Take a new snapshot** to get fresh references:
+
+```bash
+agent-native snapshot "System Settings" -i
+```
+
+<Warning>
+  References like `@n5` are stored temporarily. After any significant UI change, re-run the snapshot command to get updated references for the new UI state.
+</Warning>
+
+## Complete workflow example
+
+Here's a complete script that opens System Settings, searches for "Wi-Fi", and clicks the result:
+
+```bash
+# 1. Open System Settings
+agent-native open "System Settings"
+
+# 2. Get interactive elements
+agent-native snapshot "System Settings" -i
+
+# From the snapshot, we identified:
+# - @n1 is the search field
+# - @n3 is the Wi-Fi button
+
+# 3. Fill the search field
+agent-native fill @n1 "Wi-Fi"
+
+# 4. Wait a moment for search results
+sleep 0.5
+
+# 5. Take a new snapshot (UI has changed)
+agent-native snapshot "System Settings" -i
+
+# 6. Click the Wi-Fi button (assuming it's still @n3)
+agent-native click @n3
+```
+
+## Working with JSON output
+
+For AI agents, use `--json` on any command to get structured output:
+
+<CodeGroup>
+  ```bash Snapshot with JSON
+  agent-native snapshot "System Settings" -i --json
+  ```
+  
+  ```bash Parse with jq
+  agent-native snapshot "System Settings" -i --json | jq '.[0].ref'
+  ```
+  
+  ```bash Get text as JSON
+  agent-native get text @n1 --json
+  ```
+</CodeGroup>
+
+JSON snapshot output structure:
+
+```json
+[
+  {
+    "ref": "n1",
+    "role": "AXTextField",
+    "title": null,
+    "label": "Search",
+    "value": "",
+    "enabled": true,
+    "actions": ["AXFocus", "AXCancel"],
+    "depth": 0
+  },
+  {
+    "ref": "n2",
+    "role": "AXButton",
+    "title": "Apple Account",
+    "label": null,
+    "value": null,
+    "enabled": true,
+    "actions": ["AXPress"],
+    "depth": 1
+  }
+]
+```
+
+## Advanced options
+
+### Limit snapshot depth
+
+Control how deep the tree traversal goes:
+
+```bash
+agent-native snapshot "System Settings" -i -d 3
+```
+
+The `-d` flag limits tree depth (default is 8).
+
+### Filter-based interaction (without snapshot)
+
+You can interact with elements without taking a snapshot first:
+
+```bash
+# Click by title
+agent-native click "System Settings" --title "Wi-Fi"
+
+# Fill by label
+agent-native fill "Safari" --label "Address" "https://github.com"
+
+# Check by role and title
+agent-native check "System Settings" --title "Wi-Fi" --role AXCheckBox
+```
+
+<Note>
+  Filter-based interaction is less reliable than snapshot refs because it searches the tree each time. Use snapshot refs for multi-step workflows.
+</Note>
+
+### Wait for elements
+
+Wait for an element to appear before proceeding:
+
+```bash
+agent-native wait "System Settings" --title "Apply" --timeout 5
+```
+
+Useful for waiting on dialogs or async UI updates.
+
+## Using with AI agents
+
+### Install the skill
+
+For AI coding assistants like OpenCode or Cursor:
+
+```bash
+npx skills add ericclemmons/agent-native
+```
+
+### Add to agent instructions
+
+Add this to your `AGENTS.md`, `CLAUDE.md`, or similar:
+
+```markdown
+## macOS App Automation
+
+Use `agent-native` for controlling native macOS apps. Run `agent-native --help` for all commands.
+
+Core workflow:
+1. `agent-native open <app>` - Launch the app
+2. `agent-native snapshot <app> -i` - Get interactive elements with refs
+3. `agent-native click @n1` / `fill @n2 "text"` - Interact using refs
+4. Re-snapshot after page/pane changes
+```
+
+## Common patterns
 
 <AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
+  <Accordion title="Navigate through Settings panes">
+    ```bash
+    agent-native open "System Settings"
+    agent-native snapshot "System Settings" -i
+    agent-native click @n5  # Click a category
+    sleep 0.5
+    agent-native snapshot "System Settings" -i  # Re-snapshot new pane
+    agent-native click @n7  # Click a sub-option
+    ```
   </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+  
+  <Accordion title="Fill a form with multiple fields">
+    ```bash
+    agent-native snapshot "MyApp" -i
+    agent-native fill @n2 "John Doe"
+    agent-native fill @n3 "john@example.com"
+    agent-native check @n4  # Check a checkbox
+    agent-native click @n5  # Submit button
+    ```
+  </Accordion>
+  
+  <Accordion title="Select from a dropdown">
+    ```bash
+    agent-native snapshot "MyApp" -i
+    agent-native select @n3 "Option A"
+    ```
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
+    The `select` command opens the popup and clicks the matching menu item.
+  </Accordion>
+  
+  <Accordion title="Inspect element details">
+    ```bash
+    agent-native snapshot "MyApp" -i
+    agent-native inspect @n3
+    ```
+    
+    Shows all attributes and available actions for an element.
   </Accordion>
 </AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Command reference" icon="terminal" href="/commands/overview">
+    Complete reference for all agent-native commands
+  </Card>
+  <Card title="Examples" icon="code" href="/reference/examples">
+    Real-world automation examples and patterns
+  </Card>
 </CardGroup>
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+<Tip>
+  Join the community and share your automations! Star the project on [GitHub](https://github.com/ericclemmons/agent-native).
+</Tip>
